@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "934520783035",
+    "project_id": "wearhousecatalog",
+    "storage_bucket": "wearhousecatalog.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:934520783035:android:d800550d9dde12985be99e",
+        "android_client_info": {
+          "package_name": "com.example.pda_vendeur_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtJy3cBTisEZEoy9qOqbh5PX-BIa2SVUQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

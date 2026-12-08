@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && userProfile().role == 'ADMIN';
+    }
+
+    function managesDistributor(distributorCode) {
+      return signedIn()
+        && userProfile().role == 'AGENT_DEPOT'
+        && userProfile().distributorCode == distributorCode;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /distributors/{distributorCode} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /outOfStockItems/{productId} {
+        allow read: if true;
+        allow create, update, delete:
+          if isAdmin() || managesDistributor(distributorCode);
+      }
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
