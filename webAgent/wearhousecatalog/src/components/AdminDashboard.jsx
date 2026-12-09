@@ -553,6 +553,7 @@ function UsersManager({ users, distributors }) {
               <span className="text-xs font-semibold uppercase tracking-wide text-gray-600">Rôle</span>
               <select className={inputClass} value={draft.role} onChange={(event) => setDraft((current) => ({ ...current, role: event.target.value }))}>
                 <option value="AGENT_DEPOT">AGENT_DEPOT</option>
+                <option value="GMS">GMS</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
             </label>

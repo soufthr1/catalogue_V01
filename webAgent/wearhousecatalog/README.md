@@ -4,9 +4,11 @@ This project was bootstrapped with [Create React App](https://github.com/faceboo
 
 ## Admin management setup
 
-The web app routes users with `users/{uid}.role == "ADMIN"` to the admin area. To bootstrap the first administrator, create or update that user's Firestore profile in the Firebase console and set `role` to `ADMIN`. Agent profiles should keep the `AGENT_DEPOT` role and their `distributorCode`.
+The web app routes users with `users/{uid}.role == "ADMIN"` to the admin area. To bootstrap the first administrator, create or update that user's Firestore profile in the Firebase console and set `role` to `ADMIN`. Agent profiles should keep the `AGENT_DEPOT` role and their `distributorCode`. Create GMS accounts from the admin user screen with the `GMS` role; each GMS account can manage only its own franchises.
 
-The admin area manages product records in `products`, distributor records in `distributors`, and creates Firebase Authentication users plus Firestore profiles through the `createManagedUser` callable function. Product images are uploaded to Firebase Storage.
+The admin area manages product records in `products`, distributor records in `distributors`, and creates Firebase Authentication users plus Firestore profiles through the `createManagedUser` callable function. GMS accounts create franchises in `franchises`; franchise images are optional and require Firebase Storage only when an image is uploaded. They can select products and set franchise-specific prices and stock status in each franchise's `products` subcollection. These overrides do not write to the shared product catalogue or distributor stock records.
+
+On the PDA, choose either a distributor code or a GMS franchise during setup. The selected franchise can be changed from the catalogue screen. Franchise configuration and product overrides are read from Firestore; the PDA does not modify the shared product catalogue.
 
 Install and deploy the callable function from the project directory:
 
@@ -17,13 +19,19 @@ cd ..
 firebase deploy --only functions
 ```
 
-The Firebase CLI project alias is set to `wearhousecatalog` in `.firebaserc`. The local Firestore and Storage rules preserve public catalog/status reads needed by the current PDA, restrict depot stock writes to the assigned agent, and reserve catalog, distributor, user, and image writes for admins. Review these rules before applying them; deploying them replaces the project's current rules:
+The Firebase CLI project alias is set to `wearhousecatalog` in `.firebaserc`. The local Firestore rules preserve public catalog/status reads needed by the PDA, restrict depot stock writes to the assigned agent, reserve catalog/distributor/user writes for admins, and limit franchise writes to the owning GMS account. Review these rules before applying them; deploying them replaces the project's current Firestore rules:
 
 ```powershell
-firebase deploy --only firestore:rules,storage
+firebase deploy --only functions,firestore:rules
 ```
 
-Set up Firebase Storage in the Firebase console before deploying the Storage rules or using image uploads. Cloud Functions deployment may require the Firebase project to use the Blaze billing plan.
+Deploy the callable function and rules before creating GMS accounts or using franchise setup on the PDA. A franchise can be created without an image and without setting up Storage. If you want to upload franchise or product images, first enable Firebase Storage in the Firebase console, then deploy its rules separately:
+
+```powershell
+firebase deploy --only storage
+```
+
+Cloud Functions deployment may require the Firebase project to use the Blaze billing plan. Storage requires Blaze billing.
 
 ## Available Scripts
 

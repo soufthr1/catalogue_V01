@@ -41,7 +41,7 @@ exports.createManagedUser = onCall(async (request) => {
       'The password must contain at least 8 characters.',
     );
   }
-  if (!['ADMIN', 'AGENT_DEPOT'].includes(role)) {
+  if (!['ADMIN', 'AGENT_DEPOT', 'GMS'].includes(role)) {
     throw new HttpsError('invalid-argument', 'The selected role is invalid.');
   }
   if (role === 'AGENT_DEPOT') {

@@ -19,6 +19,13 @@ service cloud.firestore {
         && userProfile().distributorCode == distributorCode;
     }
 
+    function ownsFranchise(franchiseId) {
+      return signedIn()
+        && userProfile().role == 'GMS'
+        && get(/databases/$(database)/documents/franchises/$(franchiseId)).data.ownerUid
+          == request.auth.uid;
+    }
+
     match /products/{productId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -38,6 +45,30 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == userId);
       allow create, update, delete: if isAdmin();
+    }
+
+    match /franchises/{franchiseId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && userProfile().role == 'GMS'
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if ownsFranchise(franchiseId)
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if ownsFranchise(franchiseId);
+
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update: if ownsFranchise(franchiseId)
+          && request.resource.data.keys().hasOnly([
+            'productId', 'isSelected', 'isOutOfStock', 'seller_price', 'updatedAt'
+          ])
+          && request.resource.data.productId == productId
+          && request.resource.data.isSelected == true
+          && request.resource.data.isOutOfStock is bool
+          && request.resource.data.seller_price is number
+          && request.resource.data.seller_price >= 0;
+        allow delete: if ownsFranchise(franchiseId);
+      }
     }
   }
 }

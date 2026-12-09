@@ -22,7 +22,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  String? _distributorCode;
+  PdaConfiguration? _configuration;
   String? _setupNotice;
   String? _startupError;
   bool _isLoading = true;
@@ -42,23 +42,34 @@ class _MyAppState extends State<MyApp> {
     }
 
     try {
-      final savedCode = await ConfigService.getDistributorCode();
-      String? registeredCode;
+      final savedConfiguration = await ConfigService.getConfiguration();
+      PdaConfiguration? registeredConfiguration;
 
-      if (savedCode != null && savedCode.trim().isNotEmpty) {
-        final code = savedCode.trim();
-        if (await ConfigService.isDistributorRegistered(code)) {
-          registeredCode = code;
+      if (savedConfiguration != null) {
+        if (savedConfiguration.isFranchise) {
+          final franchise = await ConfigService.getFranchise(
+            savedConfiguration.id,
+          );
+          if (franchise != null) {
+            registeredConfiguration = PdaConfiguration.franchise(franchise);
+          }
         } else {
-          await ConfigService.clearConfig();
+          final isRegistered = await ConfigService.isDistributorRegistered(
+            savedConfiguration.id,
+          );
+          if (isRegistered) {
+            registeredConfiguration = savedConfiguration;
+          }
         }
+        if (registeredConfiguration == null) await ConfigService.clearConfig();
       }
 
       if (!mounted) return;
       setState(() {
-        _distributorCode = registeredCode;
-        _setupNotice = savedCode != null && registeredCode == null
-            ? 'Le code enregistré n’existe plus dans Firebase. Saisissez un code valide.'
+        _configuration = registeredConfiguration;
+        _setupNotice =
+            savedConfiguration != null && registeredConfiguration == null
+            ? 'La configuration enregistrée n’existe plus dans Firebase. Choisissez une configuration valide.'
             : null;
         _isLoading = false;
       });
@@ -67,17 +78,26 @@ class _MyAppState extends State<MyApp> {
       if (!mounted) return;
       setState(() {
         _startupError =
-            'Impossible de vérifier le code distributeur. Vérifiez la connexion et réessayez.';
+            'Impossible de vérifier la configuration. Vérifiez la connexion et réessayez.';
         _isLoading = false;
       });
     }
   }
 
-  void _onConfigComplete(String code) {
+  void _onConfigComplete(PdaConfiguration configuration) {
     setState(() {
-      _distributorCode = code;
+      _configuration = configuration;
       _setupNotice = null;
       _startupError = null;
+    });
+  }
+
+  Future<void> _changeConfiguration() async {
+    await ConfigService.clearConfig();
+    if (!mounted) return;
+    setState(() {
+      _configuration = null;
+      _setupNotice = null;
     });
   }
 
@@ -117,12 +137,15 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp(
       title: 'Catalogue Mobile PDA',
       debugShowCheckedModeBanner: false,
-      home: _distributorCode == null
+      home: _configuration == null
           ? SetupScreen(
               onConfigComplete: _onConfigComplete,
               initialMessage: _setupNotice,
             )
-          : CatalogueScreen(distributorCode: _distributorCode!),
+          : CatalogueScreen(
+              configuration: _configuration!,
+              onChangeConfiguration: _changeConfiguration,
+            ),
     );
   }
 }

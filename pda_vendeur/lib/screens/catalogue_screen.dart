@@ -5,15 +5,20 @@ import 'package:pda_vendeur_flutter/screens/home/components/item_card.dart';
 import 'package:pda_vendeur_flutter/services/data_service.dart';
 import 'package:pda_vendeur_flutter/services/out_of_stock_service.dart';
 import 'package:pda_vendeur_flutter/services/sync_service.dart';
+import 'package:pda_vendeur_flutter/services/config_service.dart';
 import '../../constants.dart';
 import '../../models/Product.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CatalogueScreen extends StatefulWidget {
-  // 1. Déclarer le paramètre distributorCode transmis depuis main.dart
-  final String distributorCode;
+  final PdaConfiguration configuration;
+  final VoidCallback onChangeConfiguration;
 
-  const CatalogueScreen({super.key, required this.distributorCode});
+  const CatalogueScreen({
+    super.key,
+    required this.configuration,
+    required this.onChangeConfiguration,
+  });
 
   @override
   State<CatalogueScreen> createState() => _CatalogueScreenState();
@@ -41,7 +46,12 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
   void initState() {
     super.initState();
     _stockStatusesStream = _outOfStockService.streamStockStatuses(
-      widget.distributorCode,
+      distributorCode: widget.configuration.isFranchise
+          ? null
+          : widget.configuration.id,
+      franchiseId: widget.configuration.isFranchise
+          ? widget.configuration.id
+          : null,
     );
     _initializeAndLoad();
   }
@@ -74,6 +84,27 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
         map['id'] = doc.id;
         return map;
       }).toList();
+
+      if (widget.configuration.isFranchise) {
+        final franchiseProducts = await FirebaseFirestore.instance
+            .collection('franchises')
+            .doc(widget.configuration.id)
+            .collection('products')
+            .get();
+        final settingsByProduct = {
+          for (final document in franchiseProducts.docs)
+            document.id: document.data(),
+        };
+        data.removeWhere(
+          (product) => settingsByProduct[product['id']]?['isSelected'] != true,
+        );
+        for (final product in data) {
+          final settings = settingsByProduct[product['id']]!;
+          product['seller_price'] =
+              settings['seller_price'] ?? product['seller_price'];
+          product['isOutOfStock'] = settings['isOutOfStock'] == true;
+        }
+      }
 
       debugPrint("--------------------------------------------------");
       debugPrint(
@@ -340,7 +371,9 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
             const SizedBox(width: 1),
             Expanded(
               child: Text(
-                'CATALOGUE - DEPOT ${widget.distributorCode}',
+                widget.configuration.isFranchise
+                    ? 'CATALOGUE - ${widget.configuration.name}'
+                    : 'CATALOGUE - DEPOT ${widget.configuration.id}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
@@ -352,6 +385,11 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Changer de franchise ou de distributeur',
+            onPressed: widget.onChangeConfiguration,
+            icon: const Icon(Icons.swap_horiz),
+          ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

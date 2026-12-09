@@ -17,6 +17,7 @@ jest.mock('./firebase', () => ({ auth: {}, db: {} }));
 jest.mock('./components/login', () => () => <div>Login screen</div>);
 jest.mock('./components/AgentDepotDashboard', () => () => <div>Agent dashboard</div>);
 jest.mock('./components/AdminDashboard', () => () => <div>Admin dashboard</div>);
+jest.mock('./components/GmsDashboard', () => () => <div>GMS dashboard</div>);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -64,5 +65,22 @@ test('routes an AGENT_DEPOT profile to the agent dashboard', async () => {
 
   await waitFor(() => {
     expect(screen.getByText('Agent dashboard')).toBeInTheDocument();
+  });
+});
+
+test('routes a GMS profile to the GMS dashboard', async () => {
+  onAuthStateChanged.mockImplementation((auth, callback) => {
+    callback({ uid: 'gms-uid', email: 'gms@example.com' });
+    return jest.fn();
+  });
+  getDoc.mockResolvedValue({
+    exists: () => true,
+    data: () => ({ role: 'GMS' }),
+  });
+
+  render(<App />);
+
+  await waitFor(() => {
+    expect(screen.getByText('GMS dashboard')).toBeInTheDocument();
   });
 });

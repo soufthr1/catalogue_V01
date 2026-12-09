@@ -5,6 +5,7 @@ import { auth, db } from './firebase';
 import Login from './components/login';
 import AgentDepotDashboard from './components/AgentDepotDashboard';
 import AdminDashboard from './components/AdminDashboard';
+import GmsDashboard from './components/GmsDashboard';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -61,6 +62,7 @@ export default function App() {
   if (!user) return <Login />;
   if (role === 'ADMIN') return <AdminDashboard user={user} />;
   if (role === 'AGENT_DEPOT') return <AgentDepotDashboard />;
+  if (role === 'GMS') return <GmsDashboard user={user} />;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gray-100 p-6 text-center">
